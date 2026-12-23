@@ -14,9 +14,8 @@ h5p-check.js      瀏覽器端函數庫檢查（不要改）
 tools/h5p.mjs     Node 函數庫小幫手：check / fix / import / list（不要改）
 h5p-player/       h5p-standalone 3.x 播放器（不要改）
 lib/p5.min.js     p5.js（本機檔）
-h5p/libraries/    所有內容共用的 H5P 函數庫（不要改裡面的程式碼）
-h5p/main/         學生自己的 H5P 內容：h5p.json + content/content.json + 影片圖片
-h5p/examples/     範例：video（互動影片）、presentation（互動簡報）、book（互動書）、branching（分支情境）、quiz（題組）
+h5p/libraries/    Game Map 與地圖節點題型需要的 H5P 函數庫（不要改裡面的程式碼）
+h5p/main/         目前唯一的 H5P 內容：Game Map 的 h5p.json + content/content.json + 圖片
 ```
 
 ## H5P 函數庫規則（最重要）

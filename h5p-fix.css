@@ -3,3 +3,23 @@
 .h5p-theme-results-list, .h5p-theme-results-list-container { max-height: none !important; overflow: visible !important; }
 /* 中文字型 */
 .h5p-content { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+/* 單選題四個選項在寬螢幕兩欄排列，手機改回單欄 */
+ul.h5p-sc-alternatives { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; width: 100%; padding: 0; }
+ul.h5p-sc-alternatives li.h5p-sc-alternative { width: auto !important; min-width: 0; margin: 0; }
+@media (max-width: 600px) {
+	ul.h5p-sc-alternatives { grid-template-columns: 1fr; }
+}
+.h5p-content a.h5p-lesson-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin: 8px 0;
+	padding: 10px 16px;
+	border-radius: 6px;
+	background: #168b83;
+	color: #fff;
+	font-weight: 700;
+	text-decoration: none;
+}
+.h5p-content a.h5p-lesson-link:hover,
+.h5p-content a.h5p-lesson-link:focus-visible { background: #116f69; color: #fff; }

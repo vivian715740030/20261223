@@ -22,19 +22,20 @@
    ========================================================= */
 const H5PBridge = (() => {
   const handlers = {};
-  let H5P = null, inst = null, kind = "other", lib = "", pages = [];
+  let H5P = null, inst = null, kind = "other", lib = "", pages = [], studentProfile = {};
   const records = [];
   const latest = new Map();            // subContentId → 最後一次作答
   let pageIndex = -1;
 
   const on = (name, fn) => (handlers[name] ||= []).push(fn);
   const emit = (name, data) => (handlers[name] || []).forEach(fn => { try { fn(data); } catch (e) { console.error(e); } });
+  const setStudent = profile => { studentProfile = { ...profile }; };
   const strip = html => (html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const pick = obj => (obj ? obj["zh-hant"] || obj["zh-TW"] || obj["en-US"] || Object.values(obj)[0] : "");
 
   // 這些題型是「容器」：它們自己發出的 answered/completed 不算一題
   const CONTAINERS = ["H5P.CoursePresentation", "H5P.InteractiveBook", "H5P.InteractiveVideo", "H5P.QuestionSet",
-    "H5P.BranchingScenario", "H5P.Column", "H5P.SingleChoiceSet", "H5P.GameMap"];
+    "H5P.BranchingScenario", "H5P.Column", "H5P.GameMap"];
   const libOf = st => {
     const c = st.context && st.context.contextActivities && st.context.contextActivities.category;
     const id = c && c[0] && c[0].id || "";
@@ -63,9 +64,45 @@ const H5PBridge = (() => {
       inst._bridgeDoc = doc;
       if (doc) doc.addEventListener("click", e => {
         const button = e.target && e.target.closest && e.target.closest(".h5p-game-map-stage");
-        if (!button) return;
-        const i = elements.findIndex(element => button.id === `stage-button-${element.id}`);
-        if (i >= 0) setPage(i);
+        if (button && !button.disabled) {
+          const i = elements.findIndex(element => button.id === `stage-button-${element.id}`);
+          if (i >= 0) {
+            setPage(i);
+            const element = elements[i];
+            if (element.specialStageType === "link" && element.specialStageLinkURL) {
+              const record = {
+                time: new Date().toLocaleTimeString("zh-TW", { hour12: false }),
+                page: i + 1,
+                question: strip(element.label) || `關卡 ${i + 1}`,
+                response: element.specialStageLinkURL,
+                correct: null,
+                score: 0,
+                max: 0,
+                type: "external-link",
+                id: `stage-link-${element.id}-${Date.now()}`,
+                ...studentProfile
+              };
+              records.push(record);
+              emit("link", record);
+            }
+          }
+        }
+        const lessonLink = e.target && e.target.closest && e.target.closest("a.h5p-lesson-link");
+        if (!lessonLink) return;
+        const record = {
+          time: new Date().toLocaleTimeString("zh-TW", { hour12: false }),
+          page: pageIndex + 1,
+          question: lessonLink.dataset.lessonTitle || strip(lessonLink.textContent) || "外部教材",
+          response: lessonLink.href,
+          correct: null,
+          score: 0,
+          max: 0,
+          type: "external-link",
+          id: `lesson-link-${Date.now()}-${records.length}`,
+          ...studentProfile
+        };
+        records.push(record);
+        emit("link", record);
       }, true);
       setPage(0);
     } else if (kind === "cp") {
@@ -130,7 +167,8 @@ const H5PBridge = (() => {
         response: st.result && st.result.response || "",
         correct: st.result && st.result.success != null ? !!st.result.success : s.max > 0 && s.raw === s.max,
         score: s.raw || 0, max: s.max || 0,
-        type: def.interactionType || from, id
+        type: def.interactionType || from, id,
+        ...studentProfile
       };
       records.push(r);
       latest.set(id, r);
@@ -179,14 +217,14 @@ const H5PBridge = (() => {
     return { score: sc, max: mx };
   }
   function toCSV() {
-    const head = ["時間", "頁", "題目", "作答", "對錯", "得分", "滿分", "題型"];
+    const head = ["班級", "座號", "姓名", "動物", "時間", "頁", "關卡或題目", "作答或連結", "狀態", "得分", "滿分", "題型"];
     const q = v => `"${String(v).replace(/"/g, '""')}"`;
-    return "﻿" + [head, ...records.map(r => [r.time, r.page, r.question, r.response, r.correct ? "對" : "錯", r.score, r.max, r.type])]
+    return "﻿" + [head, ...records.map(r => [r.className, r.seat, r.name, r.animal, r.time, r.page, r.question, r.response, r.type === "external-link" ? "已點擊" : r.correct ? "答對" : "答錯", r.type === "external-link" ? "" : r.score, r.type === "external-link" ? "" : r.max, r.type])]
       .map(row => row.map(q).join(",")).join("\n");
   }
 
   return {
-    on, attach, goTo, reset, showSolutions, score, toCSV, records,
+    on, attach, goTo, reset, showSolutions, score, toCSV, records, setStudent,
     get kind() { return kind; }, get library() { return lib; }, get pages() { return pages; },
     get page() { return pageIndex; }, get instance() { return inst; }
   };

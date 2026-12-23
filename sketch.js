@@ -14,6 +14,7 @@ let info = { kind: "", library: "等待 H5P 載入…", title: "", pages: [] };
 let page = { index: -1, total: 0, label: "" };
 let time = null;
 let balls = [];
+let studentProfile = null;
 const pageResult = {};          // 第幾頁 → 'ok' / 'ng'
 let tabs = [], buttons = [];
 
@@ -25,6 +26,7 @@ function setup() {
   H5PBridge.on("ready", d => { info = d; });
   H5PBridge.on("page", p => { page = p; });
   H5PBridge.on("time", t => { time = t; });
+  window.addEventListener("student-started", event => { studentProfile = event.detail; });
   H5PBridge.on("answer", r => {
     if (page.index >= 0) pageResult[page.index] = r.correct ? "ok" : "ng";
     balls.push({ x: random(40, width - 40), y: 120, vy: random(-3, -1), r: 22, ok: r.correct, label: r.correct ? "✔" : "✘" });
@@ -51,17 +53,23 @@ function drawHeader() {
   noStroke(); fill(31, 59, 87); rect(0, 0, width, 54);
   fill(255); textSize(16); textAlign(LEFT, CENTER);
   text(KIND_NAME[info.kind] ? `${KIND_NAME[info.kind]}（${info.library}）` : info.library, 14, 18);
-  fill(190, 210, 230); textSize(13);
-  text(page.index >= 0 ? `目前：${page.label}` : "還沒有分頁資訊", 14, 38);
+  if (studentProfile) {
+    fill(255); textSize(12); textAlign(RIGHT, CENTER);
+    text(fitText(`${studentProfile.animalEmoji} ${studentProfile.name}`, width * .36), width - 14, 18);
+  }
+  fill(190, 210, 230); textSize(13); textAlign(LEFT, CENTER);
+  text(fitText(page.index >= 0 ? `目前：${page.label}` : "還沒有分頁資訊", width - 28), 14, 38);
 }
 
 function drawTabs() {
   tabs = [];
   const n = info.pages.length;
   if (!n) return;
-  const w = min(120, (width - 20) / n - 6);
+  const columns = min(4, n);
+  const w = min(120, (width - 20) / columns - 6);
   info.pages.forEach((label, i) => {
-    const x = 10 + i * (w + 6), y = 64, h = 34;
+    const column = i % columns, row = floor(i / columns);
+    const x = 10 + column * (w + 6), y = 64 + row * 40, h = 34;
     const cur = i === page.index;
     stroke(cur ? color(31, 59, 87) : 200); strokeWeight(cur ? 2 : 1);
     fill(pageResult[i] === "ok" ? color(214, 245, 226) : pageResult[i] === "ng" ? color(255, 224, 228) : cur ? color(232, 240, 250) : 255);
